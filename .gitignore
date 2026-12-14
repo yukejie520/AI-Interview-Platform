@@ -1,0 +1,31 @@
+# 依赖、构建产物与日志
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+# 本地验证材料和录音
+.verification/
+.local-verification/
+recordings/
+
+# 环境配置，仅放行经审核且不含凭据的示例
+.env
+.env.*
+!.env.example
+
+# 私钥、证书与密钥库
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+
+# 官方赛题原件与 Word 临时锁文件
+/2026 软服实验室新生实训赛题.docx
+~$*.docx

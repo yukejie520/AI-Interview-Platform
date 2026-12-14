@@ -1,0 +1,129 @@
+:root, html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F5F6F7;
+  --surface: #FFFFFF;
+  --content: var(--surface);
+  --elevated: var(--surface);
+  --silver: #D9DDE2;
+  --border: #E5E7EB;
+  --panel-edge: var(--border);
+  --shortcut-edge: color-mix(in srgb, var(--border) 75%, var(--surface));
+  --panel-hover: color-mix(in srgb, var(--silver) 14%, transparent);
+  --text: #1D1D1F;
+  --muted: #86868B;
+  --secondary: #62666D;
+  --brand-soft: #F8EAEC;
+  --accent: var(--brand);
+  --accent-hover: var(--brand-hover);
+  --on-accent: var(--on-brand);
+  --button-edge: transparent;
+  --tag-text: #474B51;
+  --icon-text: #383A3F;
+  --icon-fill: linear-gradient(145deg, var(--surface), #EEF0F2);
+  --icon-shadow: inset 0 1px var(--surface), 0 2px 3px rgb(39 41 51 / 3%);
+  --art-shadow: rgb(36 41 56 / 13%);
+  --shadow: 0 5px 16px rgb(41 48 58 / 3%);
+  --shadow-hover: 0 8px 24px rgb(41 48 58 / 6%);
+  --shadow-popup: 0 8px 28px rgb(31 35 40 / 10%);
+  --scrim: rgb(23 24 26 / 36%);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17181A;
+  --content: #1E2023;
+  --surface: #24262A;
+  --elevated: #2C2F34;
+  --border: #383B40;
+  --panel-edge: color-mix(in srgb, var(--border) 94%, var(--text));
+  --shortcut-edge: var(--panel-edge);
+  --panel-hover: color-mix(in srgb, var(--text) 3%, transparent);
+  --silver: color-mix(in srgb, var(--border) 80%, var(--muted));
+  --text: #F5F5F7;
+  --secondary: #A7ABB3;
+  --muted: #858B95;
+  --brand-soft: #352326;
+  --accent: #D17A82;
+  --accent-hover: color-mix(in srgb, var(--accent) 80%, var(--text));
+  --on-accent: var(--bg);
+  --button-edge: var(--accent);
+  --tag-text: var(--text);
+  --icon-text: var(--text);
+  --icon-fill: linear-gradient(145deg, var(--border), var(--elevated));
+  --icon-shadow: none;
+  --art-shadow: rgb(0 0 0 / 22%);
+  --shadow: none;
+  --shadow-hover: none;
+  --shadow-popup: 0 6px 20px rgb(0 0 0 / 18%);
+  --scrim: rgb(9 10 12 / 58%);
+}
+:root {
+  background: var(--bg);
+  --brand: #A92D38;
+  --brand-hover: #8F2430;
+  --on-brand: #FFFFFF;
+  --hover: color-mix(in srgb, var(--secondary) 10%, transparent);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --display: clamp(40px, 4.5vw, 62px);
+  --heading: clamp(36px, 3.3vw, 44px);
+  --section: clamp(24px, 2vw, 26px);
+  --body: 16px;
+  --small: 14px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --r-control: 12px;
+  --r-panel: 20px;
+  --r-shortcut: 20px;
+  --pill: 999px;
+  --gutter: clamp(24px, 6vw, 88px);
+  --ease: 180ms ease-out;
+  --card-ease: 200ms cubic-bezier(.22, .61, .36, 1);
+}
+/* 弹窗及下拉层可能挂载在 body，变量统一从根节点继承。 */
+html:root {
+  --el-color-primary: var(--accent);
+  --el-color-primary-dark-2: var(--accent-hover);
+  --el-color-primary-light-3: var(--accent-hover);
+  --el-color-primary-light-5: var(--accent);
+  --el-color-primary-light-7: var(--brand-soft);
+  --el-color-primary-light-8: var(--brand-soft);
+  --el-color-primary-light-9: var(--brand-soft);
+  --el-color-danger: var(--accent-hover);
+  --el-color-error: var(--accent-hover);
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--bg);
+  --el-bg-color-overlay: var(--elevated);
+  --el-overlay-color-lighter: var(--scrim);
+  --el-fill-color: var(--border);
+  --el-fill-color-light: var(--bg);
+  --el-fill-color-lighter: var(--content);
+  --el-fill-color-extra-light: var(--surface);
+  --el-fill-color-blank: var(--surface);
+  --el-border-color: var(--silver);
+  --el-border-color-light: var(--border);
+  --el-border-color-lighter: var(--border);
+  --el-box-shadow-light: var(--shadow-popup);
+  --el-box-shadow: var(--shadow-popup);
+  --el-text-color-primary: var(--text);
+  --el-text-color-regular: var(--secondary);
+  --el-text-color-secondary: var(--secondary);
+  --el-text-color-placeholder: var(--secondary);
+  --el-text-color-disabled: var(--secondary);
+  --el-disabled-bg-color: var(--border);
+  --el-disabled-text-color: var(--secondary);
+  --el-disabled-border-color: var(--border);
+  --el-font-family: var(--font);
+  --el-border-radius-base: var(--r-control);
+}
+/* 手机 <768px，平板 768–1023px，桌面 ≥1024px */
+@media (max-width: 1023px) {
+  :root { --gutter: 32px; --r-panel: 18px; --r-shortcut: 16px; --display: 4.9vw; }
+}
+@media (max-width: 767px) {
+  :root { --gutter: 20px; --display: clamp(31px, 9.5vw, 42px); --heading: 30px; --section: 21px; }
+}
