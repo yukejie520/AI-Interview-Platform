@@ -4,6 +4,18 @@ dist/
 *.tsbuildinfo
 *.log
 
+# Python 开发环境与测试产物
+__pycache__/
+*.py[co]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 知面 Agent 本地审核材料
+ZHIMIAN_AGENT_*_REVIEW.zip
+/evidence/test_run.json
+
 # 本地验证材料和录音
 .verification/
 .local-verification/
