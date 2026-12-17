@@ -1,0 +1,18 @@
+:root {
+  --reveal: 420ms cubic-bezier(.22,.61,.36,1);
+  --brand-glow: rgb(169 45 56 / 10%);
+  --preview-shadow: 0 20px 62px rgb(63 37 41 / 13%);
+}
+html[data-theme="dark"] {
+  --brand-glow: rgb(175 74 89 / 17%);
+  --preview-shadow: 0 16px 44px rgb(5 6 8 / 25%);
+}
+@media (hover: hover) {
+  .btn:enabled:hover, a.btn:hover { border-color: var(--accent); }
+  .btn:is(:enabled,a) svg { transition: transform var(--card-ease); }
+  .btn:is(:enabled,a):hover svg { transform: translateX(2px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { transition-delay: 0s !important; animation-delay: 0s !important; }
+  .btn:is(:enabled,a):hover svg { transform: none; }
+}

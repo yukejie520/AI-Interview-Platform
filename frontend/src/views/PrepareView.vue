@@ -57,8 +57,8 @@ async function enterDemo() {
         <h3>预计面试流程</h3>
         <ol>
           <li>回答岗位问题</li>
-          <li>围绕回答深入追问</li>
-          <li>查看评估与建议</li>
+          <li>查看预设追问</li>
+          <li>结束并回顾问答进度</li>
         </ol>
       </section>
     </div>
@@ -69,9 +69,9 @@ async function enterDemo() {
         <p>刷新或离开后只保留演示进度，不保留回答正文。</p>
         <p v-if="error" role="alert">无法进入演示，请检查浏览器是否允许会话存储后重试。</p>
       </div>
-      <button class="text-link" type="button" aria-label="开始面试" aria-describedby="pending"
+      <button class="text-link" type="button" aria-label="查看正式面试开放说明" aria-describedby="pending"
         aria-haspopup="dialog" @click="showNotice = true">
-        开始面试<span id="pending" class="pending">暂未接入</span>
+        正式面试<span id="pending" class="pending">暂未接入</span>
       </button>
       <button class="btn primary" type="button" :disabled="entering" @click="enterDemo">
         进入演示工作台 <Right aria-hidden="true" />

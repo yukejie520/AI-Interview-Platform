@@ -19,7 +19,7 @@ const router = createRouter({
   ],
   scrollBehavior(to, _from, saved) {
     if (saved) return saved
-    if (to.hash === '#history') return { el: '#history', top: 88 }
+    if (to.name === 'home' && ['#history', '#practice', '#follow-up', '#evidence', '#growth'].includes(to.hash)) return { el: to.hash, top: 88 }
     return { top: 0 }
   },
 })

@@ -46,7 +46,7 @@ function prepare() {
     <div class="selection">
       <p role="status">{{ store.selectedJob ? '已选择 ' + store.selectedJob.name : '请选择一个岗位' }}</p>
       <button class="btn primary" type="submit" :disabled="!store.selectedJob">
-        开始面试 <Right aria-hidden="true" />
+        下一步：面试准备 <Right aria-hidden="true" />
       </button>
     </div>
   </form>
