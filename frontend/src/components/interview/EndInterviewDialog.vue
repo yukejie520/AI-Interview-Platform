@@ -31,11 +31,13 @@ async function finish() {
       <p v-if="hasAudio">录音已停止，确认结束将丢弃本题录音。</p>
       <p>结束后不能继续作答，不生成评分或报告。</p>
       <p v-if="store.error" role="alert">{{ store.error }}</p>
+      <p v-else-if="store.busy" role="status">{{ store.pendingSync ? '结束已接受，正在同步进度…' : '正在处理结束操作…' }}</p>
     </template>
     <template #footer>
       <div class="buttons">
         <button ref="resume" type="button" class="btn" :disabled="store.busy" @click="visible = false">继续面试</button>
-        <button type="button" class="btn primary" :disabled="store.busy" @click="finish">确认结束</button>
+        <button v-if="store.pendingSync" type="button" class="btn primary" :disabled="store.busy" @click="store.syncAccepted()">重试同步</button>
+        <button v-else type="button" class="btn primary" :disabled="store.busy" @click="finish">确认结束</button>
       </div>
     </template>
   </ElDialog>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { useInterviewStore } from '../../stores/interview'
 import MessageBubble from './MessageBubble.vue'
 
 const store = useInterviewStore()
+const activeQuestion = computed(() => store.snapshot?.endedAt || !store.current ? undefined : [...store.messages].reverse().find(m => m.role === 'interviewer'))
 const log = ref<HTMLElement>()
 const away = ref(false)
 const unread = ref(false)
@@ -33,10 +34,12 @@ function locate(index: number, followUp: boolean) {
   track()
 }
 defineExpose({ locate })
-watch(() => store.messages, () => {
-  if (away.value) unread.value = true
-  else bottom()
-}, { flush: 'post' })
+watch(() => store.messages, async () => {
+  // Read the prior scroll intent before the new question changes the log height.
+  if (away.value) { unread.value = true; return }
+  await nextTick()
+  bottom()
+})
 const observer = new ResizeObserver(() => {
   if (!away.value) bottom()
   else track()
@@ -53,7 +56,7 @@ onUnmounted(() => observer.disconnect())
     <div ref="log" class="log" tabindex="0" role="log" aria-label="面试对话" @scroll="track">
       <div class="thread">
         <p>问题和追问均为预设内容，不会分析你的回答。</p>
-        <MessageBubble v-for="(message, index) in store.messages" :key="index" :message="message" />
+        <MessageBubble v-for="(message, index) in store.messages" :key="index" :message="message" :current="activeQuestion === message" />
       </div>
     </div>
     <button v-if="away" class="btn" type="button" @click="bottom">

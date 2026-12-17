@@ -11,6 +11,7 @@ import InterviewProgressRail from '../components/interview/InterviewProgressRail
 import InterviewInfoPanel from '../components/interview/InterviewInfoPanel.vue'
 import ConversationPane from '../components/interview/ConversationPane.vue'
 import AnswerComposer from '../components/interview/AnswerComposer.vue'
+import OperationNotice from '../components/interview/OperationNotice.vue'
 import EndInterviewDialog from '../components/interview/EndInterviewDialog.vue'
 
 const store = useInterviewStore()
@@ -39,7 +40,9 @@ function handleVisibility() {
 }
 
 watch(ending, visible => { if (visible) interruptMedia() })
+watch(() => store.snapshot?.endedAt, ended => { if (ended) ending.value = false })
 watch(() => store.snapshot?.turn, discardMedia)
+watch(() => store.pendingSync, pending => { if (pending) discardMedia() })
 watch(() => store.snapshot?.endedAt, discardMedia)
 
 function locate(index: number, followUp: boolean) {
@@ -94,13 +97,13 @@ onBeforeUnmount(() => {
           </button>
           <h2 v-if="store.snapshot.endedAt">演示已结束</h2>
           <h2 v-else-if="store.current">
-            第 {{ store.snapshot.current + 1 }} / {{ store.snapshot.steps.length }} 题
-            <span>· {{ store.current.stage }}</span>
-            <b v-if="store.current.followUp">追问</b>
+            <span class="question-count">主问题 {{ store.snapshot.current + 1 }} / {{ store.snapshot.steps.length }}</span>
+            <span>{{ store.current.stage }}</span>
+            <b v-if="store.current.followUp === 'current'">当前为追问</b>
           </h2>
           <h2 v-else>已完成全部问题</h2>
           <button v-if="store.current && !store.snapshot.endedAt && store.capabilities.supportsSkip"
-            type="button" class="text-link skip-question" :disabled="store.busy" @click="skip">
+            type="button" class="text-link skip-question" :disabled="store.busy || !!store.pendingSync" @click="skip">
             跳过<span>{{ store.current.followUp ? '追问' : '本题' }}</span><DArrowRight aria-hidden="true" />
           </button>
           <button type="button" class="text-link info" aria-haspopup="dialog" @click="panel = 'info'">
@@ -109,13 +112,13 @@ onBeforeUnmount(() => {
         </div>
         <ConversationPane ref="conversation" />
         <footer>
-          <p v-if="store.error && !ending" role="alert">{{ store.error }}</p>
+          <OperationNotice v-if="!ending" :busy="store.busy" :accepted="!!store.pendingSync" :error="store.error" @retry="store.syncAccepted()" />
           <div v-if="store.snapshot.endedAt" class="summary">
             <p>已回答 {{ store.snapshot.answered }} 题，跳过 {{ store.snapshot.skipped }} 题（含追问）。不生成评分或报告。</p>
             <RouterLink class="btn" :to="{ name: 'prepare', params: { jobId: store.job.id } }">返回面试准备</RouterLink>
           </div>
           <AnswerComposer v-else-if="store.current" :capture="capture" :speech="speech" />
-          <button v-else class="btn primary" type="button" @click="ending = true">完成演示</button>
+          <button v-else-if="!store.pendingSync" class="btn primary" type="button" @click="ending = true">完成演示</button>
         </footer>
       </section>
       <aside class="right">
@@ -163,6 +166,7 @@ aside { overflow: auto; padding-block: 20px; }
 .toolbar { display: flex; align-items: center; gap: 16px; min-height: 56px; border-bottom: 1px solid var(--border); padding: 0 28px; }
 h2 { font-size: 16px; margin-right: auto; }
 h2 span { margin-left: 5px; }
+.question-count { color: var(--accent); font-variant-numeric: tabular-nums; }
 h2 b { display: inline-block; margin-left: 8px; background: var(--brand-soft); color: var(--accent); border-radius: 7px; font-size: 13px; padding: 3px 7px; }
 .text-link { gap: 5px; }
 .skip-question { gap: 0; }

@@ -10,6 +10,7 @@ import QuestionPlayback from './QuestionPlayback.vue'
 const props = defineProps<{ capture: VoiceCapture; speech: QuestionSpeech }>()
 const store = useInterviewStore()
 const voice = ref(false)
+const locked = computed(() => store.busy || !!store.pendingSync)
 const review = computed(() => props.capture.state === 'ready' && props.capture.transcription.status !== 'pending')
 const editable = computed(() => !voice.value || review.value)
 const question = computed(() => store.messages.at(-1)?.text ?? '')
@@ -48,7 +49,7 @@ watch([() => store.draft, editable], resize, { flush: 'post' })
 onMounted(resize)
 
 function send() {
-  if (composing.value || store.busy || !store.draft.trim() || !editable.value) return
+  if (composing.value || locked.value || !store.draft.trim() || !editable.value) return
   if (voice.value) {
     const { audio, transcription } = props.capture
     if (!audio) return
@@ -60,7 +61,6 @@ function send() {
     if (props.capture.audio && !window.confirm('提交文字后会丢弃本题录音，确认提交吗？')) return
     void store.act('answer')
   }
-  if (!touch.matches) input.value?.focus()
 }
 
 function onKey(event: KeyboardEvent) {
@@ -75,23 +75,24 @@ function onKey(event: KeyboardEvent) {
   <div class="editor">
     <div class="tools">
       <div class="modes" role="group" aria-label="回答方式">
-        <button type="button" :aria-pressed="!voice" :disabled="store.busy" @click="switchMode(false)">
+        <button type="button" :aria-pressed="!voice" :disabled="locked" @click="switchMode(false)">
           <ChatLineSquare aria-hidden="true" />文字回答
         </button>
-        <button type="button" :aria-pressed="voice" :disabled="store.busy" @click="switchMode(true)">
+        <button type="button" :aria-pressed="voice" :disabled="locked" @click="switchMode(true)">
           <Microphone aria-hidden="true" />语音回答
         </button>
       </div>
-      <QuestionPlayback :speech="speech" :locked="capture.active" @play="readQuestion" />
+      <QuestionPlayback :speech="speech" :locked="capture.active || locked" @play="readQuestion" />
     </div>
-    <VoiceControls v-if="voice" :capture="capture" @start="speech.stop(); capture.start()"
-      @preview="speech.stop(); capture.listen()" @fallback="switchMode(false)" />
-    <textarea v-if="editable" ref="input" v-model="store.draft" aria-label="输入回答" rows="2" autocomplete="off"
-      :placeholder="voice ? '填写或编辑要提交的回答…' : '在这里输入你的回答…'" :readonly="store.busy" @keydown="onKey"
+    <fieldset v-if="voice" class="voice-lock" :disabled="locked" aria-label="录音操作"><VoiceControls :capture="capture" @start="speech.stop(); capture.start()"
+      @preview="speech.stop(); capture.listen()" @fallback="switchMode(false)" /></fieldset>
+    <p v-if="editable" class="draft-note" id="answer-scope">{{ store.pendingSync === 'answer' ? '回答已接受 · 等待进度同步' : '未提交草稿 · 只在当前页面保留' }}</p>
+    <textarea v-if="editable" aria-describedby="answer-scope" ref="input" v-model="store.draft" aria-label="输入回答" rows="2" autocomplete="off"
+      :placeholder="voice ? '填写或编辑要提交的回答…' : '在这里输入你的回答…'" :readonly="locked" @keydown="onKey"
       @compositionstart="composing = true" @compositionend="composing = false"></textarea>
     <div v-if="editable" class="actions">
       <span v-if="!voice" class="keys">Enter 发送<span aria-hidden="true">　·　</span>Shift + Enter 换行</span>
-      <button class="btn primary" type="button" :disabled="!store.draft.trim() || store.busy" @click="send">
+      <button class="btn primary" type="button" :disabled="!store.draft.trim() || locked" @click="send">
         {{ store.busy ? '提交中' : voice ? '确认并提交回答' : '发送回答' }}<Top aria-hidden="true" />
       </button>
     </div>
@@ -104,6 +105,7 @@ function onKey(event: KeyboardEvent) {
   padding: 10px 16px 12px; box-shadow: var(--shadow);
   max-height: 52dvh; overflow-y: auto;
 }
+.voice-lock { min-width: 0; border: 0; margin: 0; padding: 0; }
 .tools, .modes, .modes button { display: flex; align-items: center; }
 .tools { justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .modes { padding: 3px; gap: 2px; border-radius: 12px; background: var(--bg); }
@@ -119,6 +121,7 @@ textarea {
 }
 textarea::placeholder { color: var(--secondary); }
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.draft-note { text-align: start; font-size: 12px; color: var(--secondary); margin-bottom: 5px; }
 .keys { font-size: 13px; color: var(--secondary); }
 .btn { margin-left: auto; min-height: 38px; padding-inline: 18px; font-size: 14px; }
 .btn svg { width: 16px; }

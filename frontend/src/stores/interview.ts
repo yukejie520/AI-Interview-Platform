@@ -13,6 +13,7 @@ export const useInterviewStore = defineStore('interview', () => {
   const loading = ref(true)
   const busy = ref(false)
   const error = ref('')
+  const pendingSync = ref<'answer' | 'skip' | 'end'>()
   let adapter = createDemoAdapter()
   const capabilities = adapter.capabilities
 
@@ -24,6 +25,7 @@ export const useInterviewStore = defineStore('interview', () => {
     loading.value = true
     busy.value = false
     error.value = ''
+    pendingSync.value = undefined
   }
 
   async function refresh(id: string) {
@@ -45,9 +47,27 @@ export const useInterviewStore = defineStore('interview', () => {
     }
   }
 
+  // Only call this after a demo write has returned successfully. Recovery reads;
+  // it never repeats the accepted command or writes an answer a second time.
+  async function syncAccepted() {
+    const id = snapshot.value?.id
+    if (!id || !pendingSync.value || busy.value) return
+    const source = adapter
+    busy.value = true
+    error.value = ''
+    try {
+      await refresh(id)
+      if (source === adapter) pendingSync.value = undefined
+    } catch {
+      if (source === adapter) error.value = '无法恢复最新进度。操作已接受，请重试同步，不必再次提交。'
+    } finally {
+      if (source === adapter) busy.value = false
+    }
+  }
+
   async function act(action: 'answer' | 'skip' | 'end', voice?: Extract<InterviewAnswer, { modality: 'voice' }>) {
     const session = snapshot.value
-    if (!session || busy.value || session.endedAt || (action !== 'end' && !current.value)) return
+    if (!session || busy.value || pendingSync.value || session.endedAt || (action !== 'end' && !current.value)) return
     if (action === 'answer' && !draft.value.trim()) return
     const { id, turn } = session
     const source = adapter
@@ -60,14 +80,18 @@ export const useInterviewStore = defineStore('interview', () => {
       else if (action === 'skip') await source.skipQuestion(id, turn)
       else await source.endSession(id, turn)
       if (source !== adapter) return
+      pendingSync.value = action
+      draft.value = ''
       await refresh(id)
-      if (source === adapter) draft.value = ''
+      if (source === adapter) pendingSync.value = undefined
     } catch {
-      if (source === adapter) error.value = '无法更新演示进度，请检查会话存储。草稿仍保留在此页。'
+      if (source === adapter) error.value = pendingSync.value
+        ? '操作已接受，但未同步到最新进度。请重试同步，不必再次提交。'
+        : '无法更新演示进度。请检查会话存储，未提交的草稿仍保留在此页。'
     } finally {
       if (source === adapter) busy.value = false
     }
   }
 
-  return { snapshot, messages, current, job, capabilities, draft, loading, busy, error, open, act, release }
+  return { snapshot, messages, current, job, capabilities, draft, loading, busy, error, pendingSync, open, act, syncAccepted, release }
 })

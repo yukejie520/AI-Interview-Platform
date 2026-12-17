@@ -31,7 +31,7 @@ const elapsed = computed(() => {
       </span>
       <AppearanceMenu />
       <button v-if="store.snapshot && !store.snapshot.endedAt" type="button" class="btn"
-        aria-haspopup="dialog" :disabled="store.busy" @click="$emit('end')">结束面试</button>
+        aria-haspopup="dialog" :disabled="store.busy || !!store.pendingSync" @click="$emit('end')">结束面试</button>
       <span v-else-if="store.snapshot">已结束</span>
     </div>
   </header>
