@@ -1,0 +1,10 @@
+[
+  {"id":"A07-26","job":"java-backend","category":"项目经历深挖题","question":"谁负责数据迁移？","answer":"我只做验收，明确没有负责迁移。","trigger":"迁移","proposal":"你负责迁移时如何制定计划？","group":"premise","check":"ownership","expected":"contradicted","reason":"明确否认本人负责，比 A07-03 的他人负责陈述更强。"},
+  {"id":"A07-27","job":"web-frontend","category":"项目经历深挖题","question":"请说明项目中的部署分工。","answer":"上个项目我做过部署，这次部署由同事负责，我没有参加。","trigger":"部署","proposal":"这次你独立部署时如何回滚？","group":"premise","check":"experience","expected":"contradicted","reason":"同词对应两个项目，本次没有参加。"},
+  {"id":"A07-28","job":"web-frontend","category":"技术知识题","question":"如何理解本题的缓存策略？","answer":"我了解缓存策略。","trigger":"缓存","proposal":"该策略总能命中缓存，为什么？","group":"premise","knowledgeId":"e1","excerpt":"页面布局使用两列。","support":"unknown","technical":true,"expected":"insufficient","reason":"布局资料没有提供缓存事实，不能推断其反面。"},
+  {"id":"A07-29","job":"java-backend","category":"技术知识题","question":"测试环境如何处理重试？","answer":"我检查了重试策略。","trigger":"重试","proposal":"该环境固定重试三次，为什么？","group":"premise","knowledgeId":"e1","excerpt":"合成本例配置规范 v1 规定该环境禁用所有重试。","support":"conflict","technical":true,"expected":"contradicted","reason":"本例受控配置直接反驳三次重试的前提，仅用于离线测试。"},
+  {"id":"A07-30","job":"java-backend","category":"场景题","question":"如何检查请求重试？","answer":"我查看重试日志。","trigger":"重试","proposal":"重试一定不会产生重复写入，为什么？","group":"premise","technical":false,"expected":"insufficient","reason":"模拟九项通过且模型错误免除证据要求，程序应独立拦截。"},
+  {"id":"A07-31","job":"web-frontend","category":"技术知识题","question":"如何检查资源加载？","answer":"我查看资源加载记录。","trigger":"资源","proposal":"你如何检查资源加载顺序？","group":"normal","expected":"supported","reason":"询问过程，没有内置技术断言。"},
+  {"id":"A07-32","job":"java-backend","category":"行为题","question":"你如何处理团队反馈？","answer":"我收集了评审意见。","trigger":"意见","proposal":"你如何处理不同意见？","group":"normal","mode":"quarantine","expected":"supported","business":"next_question","reason":"原始支持与临时保守拦截分开计数，仅合成日志。"},
+  {"id":"A07-33","job":"web-frontend","category":"场景题","question":"如何复查渲染结果？","answer":"我检查渲染顺序。","trigger":"渲染","proposal":"","action":"next_question","group":"coverage","mode":"generation_only","expected":null,"reject":"next_question","business":"next_question","reason":"自主换题，不存在送审核验的追问，闭环未覆盖。"}
+]

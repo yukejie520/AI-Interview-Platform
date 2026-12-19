@@ -9,7 +9,7 @@ from typing import Literal, Protocol
 from .contracts import natural, nonblank
 from .decision import CandidateAdvice
 from .evidence import Citation, EvidenceBundle, EvidenceManager, digest, read_current
-from .ports import Failure, Origin, PortError
+from .ports import Failure, HistoryMessage, Origin, PortError
 
 
 class Verdict(Enum):
@@ -53,6 +53,8 @@ class ReviewInput:
     proposed_text: str = field(repr=False)
     purpose: str = field(repr=False)
     excerpts: tuple[str, ...] = field(repr=False)
+    category: str = ""
+    history: tuple[HistoryMessage, ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +63,14 @@ class ReviewReply:
     claim_id: str
     verdict: Verdict
     trace: ReviewTrace | None = None
+
+
+class ReviewFailure(Exception):
+    """仅传受控的失败类别，避免将外部异常正文写入结果。"""
+
+    def __init__(self, code: Failure):
+        self.code = code
+        super().__init__(code.value)
 
 
 class SemanticVerifier(Protocol):
@@ -149,15 +159,20 @@ class HallucinationGuard:
             return result("no_independent_support", Verdict.INSUFFICIENT)
         if self.verifier.origin is not ports.origin or self.verifier is ports.llm:
             raise PortError(Failure.ORIGIN_MISMATCH)
+        history = tuple(m for m in fresh.history if m.role in ("interviewer", "candidate")
+                        and m.question_id != fresh.scope.ref.question_id)
         claim = ReviewInput(claim_id, evidence, window.current.question.text, answer.text,
-                            proposed, purpose, tuple(excerpts))
+                            proposed, purpose, tuple(excerpts), window.category, history)
         try:
             reply = self.verifier.review(claim)
+        except ReviewFailure as error:
+            return result("verification_" + error.code.value)
         except Exception:
             return result("verification_failed")
         if (not isinstance(reply, ReviewReply) or reply.origin is not ports.origin
                 or reply.claim_id != claim_id or not isinstance(reply.verdict, Verdict)
                 or (reply.trace is not None and not isinstance(reply.trace, ReviewTrace))
+                or (reply.trace and reply.trace.call_id == evidence.record.call.call_id)
                 or (ports.origin is Origin.SERVICE and reply.trace is None)):
             return result("invalid_verification")
         return result(reply.verdict.value, reply.verdict, reply.trace)
