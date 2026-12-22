@@ -31,6 +31,7 @@ export function useVoiceCapture(transcribe?: (blob: Blob, signal: AbortSignal) =
   let player: HTMLAudioElement | undefined
   let task: AbortController | undefined
   let started = 0
+  let recordingBlob: Blob | undefined
 
   function releaseInput() {
     window.clearInterval(timer)
@@ -60,6 +61,7 @@ export function useVoiceCapture(transcribe?: (blob: Blob, signal: AbortSignal) =
       URL.revokeObjectURL(url)
       player = undefined
     }
+    recordingBlob = undefined
     audio.value = undefined
     transcription.value = { status: 'unavailable', text: null }
     state.value = 'idle'
@@ -101,6 +103,7 @@ export function useVoiceCapture(transcribe?: (blob: Blob, signal: AbortSignal) =
 
   async function prepare(blob: Blob, token: number) {
     if (!blob.size) return fail('没有采集到音频，请重新录制。')
+    recordingBlob = blob
     audio.value = { id: 'local-' + Date.now() + '-' + token, mimeType: blob.type, durationMs: Math.round(elapsed.value) }
     const sound = new Audio()
     player = sound
@@ -192,7 +195,7 @@ export function useVoiceCapture(transcribe?: (blob: Blob, signal: AbortSignal) =
   }
 
   return reactive({ state, active, error, preview, transcription, audio, duration, level,
-    start, stop, cancel, listen, pausePreview })
+    getRecording: () => recordingBlob, start, stop, cancel, listen, pausePreview })
 }
 
 export type VoiceCapture = ReturnType<typeof useVoiceCapture>

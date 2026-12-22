@@ -55,7 +55,7 @@ onUnmounted(() => observer.disconnect())
   <div class="pane">
     <div ref="log" class="log" tabindex="0" role="log" aria-label="面试对话" @scroll="track">
       <div class="thread">
-        <p>问题和追问均为预设内容，不会分析你的回答。</p>
+        <p>{{ store.mode === 'live' ? '问题和追问由服务端生成，提交前请确认回答内容。' : '问题和追问均为预设内容，不会分析你的回答。' }}</p>
         <MessageBubble v-for="(message, index) in store.messages" :key="index" :message="message" :current="activeQuestion === message" />
       </div>
     </div>

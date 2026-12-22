@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import { Microphone, RefreshRight, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import type { VoiceCapture } from '../../composables/useVoiceCapture'
 
-const props = defineProps<{ capture: VoiceCapture }>()
-defineEmits<{ start: []; preview: []; fallback: [] }>()
+const props = defineProps<{ capture: VoiceCapture; live?: boolean }>()
+defineEmits<{ start: []; preview: []; fallback: []; discard: [] }>()
 const playing = computed(() => ['starting', 'playing'].includes(props.capture.preview))
 const status = {
   unavailable: '语音转写尚未接入。请试听后手动填写回答。',
@@ -37,14 +37,14 @@ const status = {
         </button>
         <span>{{ capture.duration }}</span>
         <button type="button" @click="$emit('start')"><RefreshRight />重新录制</button>
-        <button type="button" @click="capture.cancel">取消录音</button>
+        <button type="button" @click="capture.cancel(); $emit('discard')">取消录音</button>
       </div>
       <p v-if="capture.preview === 'error'" role="alert">试听失败，请重新录制或使用文字。</p>
-      <p role="status">{{ status[capture.transcription.status] }}仅提交确认后的文字。</p>
+      <p role="status">{{ live ? '可先试听，再决定是否上传转写。' : status[capture.transcription.status] + '仅提交确认后的文字。' }}</p>
     </template>
     <template v-else>
       <p v-if="capture.error" role="alert">{{ capture.error }}</p>
-      <p v-else>录音仅供本地试听，不上传。语音转写尚未接入。</p>
+      <p v-else>{{ live ? '录音保留在本机，点「上传并转写」后才会发送。每段最多 120 秒。' : '录音仅供本地试听，不上传。语音转写尚未接入。' }}</p>
       <div class="row">
         <button type="button" class="action" @click="$emit('start')">
           <Microphone aria-hidden="true" />{{ capture.error ? '重试录音' : '开始录音' }}

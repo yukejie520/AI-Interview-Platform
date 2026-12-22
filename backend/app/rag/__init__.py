@@ -1,0 +1,1 @@
+"""Self-contained RAG stack: tokenization, embeddings, chunking, hybrid index."""

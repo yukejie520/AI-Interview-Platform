@@ -3,7 +3,7 @@ import { Aim } from '@element-plus/icons-vue'
 import JobIcon from '../JobIcon.vue'
 import type { Job } from '../../types/job'
 
-defineProps<{ job: Job; dimensions: string[]; compact?: boolean }>()
+defineProps<{ job: Job; dimensions: string[]; compact?: boolean; live?: boolean }>()
 </script>
 
 <template>
@@ -17,8 +17,10 @@ defineProps<{ job: Job; dimensions: string[]; compact?: boolean }>()
     </template>
     <h3>面试规则</h3>
     <p>共 5 道主问题，每题最多追问一次。跳过主问题就不再追问。</p>
-    <p>离开后继续计时。刷新或离开后不保留回答正文。</p>
-    <p>不调用 AI，不生成评分或报告。</p>
+    <p v-if="live">离开后计时继续；回答由服务端保存。</p>
+    <p v-else>离开后继续计时。刷新或离开后不保留回答正文。</p>
+    <p v-if="live">面试结束后可查看可用的模型教学点评和五维练习估分，不作为正式成绩。</p>
+    <p v-else>不调用 AI，不生成评分或报告。</p>
   </section>
 </template>
 

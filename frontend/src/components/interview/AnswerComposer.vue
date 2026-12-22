@@ -5,14 +5,15 @@ import { useInterviewStore } from '../../stores/interview'
 import type { VoiceCapture } from '../../composables/useVoiceCapture'
 import type { QuestionSpeech } from '../../composables/useQuestionSpeech'
 import VoiceControls from './VoiceControls.vue'
+import LiveVoiceAnswer from './LiveVoiceAnswer.vue'
 import QuestionPlayback from './QuestionPlayback.vue'
 
-const props = defineProps<{ capture: VoiceCapture; speech: QuestionSpeech }>()
+const props = defineProps<{ capture: VoiceCapture; speech: QuestionSpeech; live?: boolean; practice?: boolean }>()
 const store = useInterviewStore()
 const voice = ref(false)
-const locked = computed(() => store.busy || !!store.pendingSync)
+const locked = computed(() => store.busy || !!store.pendingSync || store.submissionState !== 'idle')
 const review = computed(() => props.capture.state === 'ready' && props.capture.transcription.status !== 'pending')
-const editable = computed(() => !voice.value || review.value)
+const editable = computed(() => !voice.value || (!props.live && review.value))
 const question = computed(() => store.messages.at(-1)?.text ?? '')
 
 function readQuestion() {
@@ -21,6 +22,7 @@ function readQuestion() {
 }
 
 function switchMode(next: boolean) {
+  if (props.live && next && !store.capabilities.supportsAsr) return
   if (voice.value === next) return
   if (!next) {
     if (props.capture.state === 'recording') props.capture.stop()
@@ -78,22 +80,24 @@ function onKey(event: KeyboardEvent) {
         <button type="button" :aria-pressed="!voice" :disabled="locked" @click="switchMode(false)">
           <ChatLineSquare aria-hidden="true" />文字回答
         </button>
-        <button type="button" :aria-pressed="voice" :disabled="locked" @click="switchMode(true)">
+        <button type="button" :aria-pressed="voice" :disabled="locked || (live && !store.capabilities.supportsAsr)"
+          :title="live && !store.capabilities.supportsAsr ? '服务端未启用语音识别，可使用文字回答' : undefined" @click="switchMode(true)">
           <Microphone aria-hidden="true" />语音回答
         </button>
       </div>
       <QuestionPlayback :speech="speech" :locked="capture.active || locked" @play="readQuestion" />
     </div>
-    <fieldset v-if="voice" class="voice-lock" :disabled="locked" aria-label="录音操作"><VoiceControls :capture="capture" @start="speech.stop(); capture.start()"
+    <LiveVoiceAnswer v-if="voice && live" :capture="capture" :locked="locked" :practice="practice" @silence="speech.stop()" @fallback="switchMode(false)" />
+    <fieldset v-else-if="voice" class="voice-lock" :disabled="locked" aria-label="录音操作"><VoiceControls :capture="capture" @start="speech.stop(); capture.start()"
       @preview="speech.stop(); capture.listen()" @fallback="switchMode(false)" /></fieldset>
-    <p v-if="editable" class="draft-note" id="answer-scope">{{ store.pendingSync === 'answer' ? '回答已接受 · 等待进度同步' : '未提交草稿 · 只在当前页面保留' }}</p>
+    <p v-if="editable" class="draft-note" id="answer-scope">{{ store.pendingSync === 'answer' ? '回答已接受 · 等待进度同步' : practice ? '提交即确认本版回答用于本场复盘。未提交草稿仅保留在此页。' : '未提交草稿 · 只在当前页面保留' }}</p>
     <textarea v-if="editable" aria-describedby="answer-scope" ref="input" v-model="store.draft" aria-label="输入回答" rows="2" autocomplete="off"
       :placeholder="voice ? '填写或编辑要提交的回答…' : '在这里输入你的回答…'" :readonly="locked" @keydown="onKey"
       @compositionstart="composing = true" @compositionend="composing = false"></textarea>
     <div v-if="editable" class="actions">
-      <span v-if="!voice" class="keys">Enter 发送<span aria-hidden="true">　·　</span>Shift + Enter 换行</span>
-      <button class="btn primary" type="button" :disabled="!store.draft.trim() || locked" @click="send">
-        {{ store.busy ? '提交中' : voice ? '确认并提交回答' : '发送回答' }}<Top aria-hidden="true" />
+      <span v-if="!voice" class="keys">{{ practice ? 'Enter 提交并确认' : 'Enter 发送' }}<span aria-hidden="true">　·　</span>Shift + Enter 换行</span>
+      <button class="btn primary" type="button" :data-testid="practice ? 'practice-submit' : undefined" :disabled="!store.draft.trim() || locked" @click="send">
+        {{ store.busy ? '提交中' : practice ? '提交并确认回答' : voice ? '确认并提交回答' : '发送回答' }}<Top aria-hidden="true" />
       </button>
     </div>
   </div>

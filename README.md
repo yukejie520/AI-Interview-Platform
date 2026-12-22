@@ -1,97 +1,103 @@
-# 知面（ZHIMIAN）
+<div align="center">
 
-**智能模拟面试与能力提升平台** · 让能力被看见，让成长有依据。
+# 知面 · ZHIMIAN
 
-知面面向计算机相关专业大学生，帮助学生按目标岗位练习技术回答、项目讲述和沟通表达。项目源于浙江工商大学软件服务外包实验室 2026 新生实训赛题，方向为智能计算。
+**面试，不止于回答。**
 
-**当前版本提供可独立运行的前端演示。** 选择 Java 后端或 Web 前端后，可以进入工作台练习回答、试听录音、跳过问题或结束面试。题目与追问来自本地 Mock 脚本，顺序由演示流程控制。系统不会根据回答内容生成新问题，也不会给出分数或报告。运行演示无需后端服务或模型密钥。
+面向 Java 后端与 Web 前端的智能面试练习平台<br>
+让能力被看见，让成长有依据。
 
-## 在 Windows 上运行
+[产品体验](#产品体验) · [复盘示例](#复盘示例) · [工作原理](#工作原理) · [本地运行](#本地运行) · [项目资料](#项目资料)
 
-建议使用 Windows 11、PowerShell、Node.js 24 和随附的 npm。本轮检查环境为 Node.js 24.16.0 和 npm 11.13.0。建议用近期版本的 Chrome 或 Edge，并允许浏览器使用会话存储。仅在体验录音时需要麦克风及权限。
+</div>
 
-从包含 `frontend/` 的仓库根目录打开 PowerShell。首次安装或按锁文件重建依赖时运行以下命令。已有依赖目录会由 `npm ci` 重新创建。
+![知面首页：选择练习岗位或预览一轮问答](docs/assets/home.png)
+
+## 产品体验
+
+从选定目标岗位开始，完成一场面试；结束后回到自己的回答，看看哪些地方说清楚了，哪些值得再练一次。
+
+| 环节 | 可以做什么 |
+| --- | --- |
+| 选择岗位与题型 | Java 后端、Web 前端各有 100 道题，支持技术题、项目深挖题、场景题、行为题。按选择抽取 5 道不同的主问题，本场题序固定。 |
+| 作答与追问 | 在工作台输入文字，或录音后核对、编辑转写稿。提交确认后，模型可就回答中的具体说法追问，也可进入下一题。 |
+| 逐题复盘 | 对照题目和自己提交的回答，查看模型点评、参考思路，以及下一次可以怎样改进。 |
+| 五维反馈 | 从技术正确性、知识掌握深度、逻辑严谨性、岗位匹配度、沟通表达能力五个角度观察本场表现。五项反馈齐全时显示雷达图。 |
+| 回看历史 | 从「面试记录」打开已结束的场次。记录保存在服务端 SQLite，按当前浏览器的访客身份访问，不作跨设备账号同步。 |
+
+## 复盘示例
+
+**例题：浏览器里的宏任务和微任务按什么顺序执行？** 下面的回答讲清了先执行一个宏任务、再清空微任务队列，但举例时只写了「微任」。点评指出了具体遗漏，并建议用 `await` 和 `setTimeout` 的输出顺序再练一次。
+
+![Web 前端逐题复盘：候选人回答、模型点评、参考思路与下次练习建议](docs/assets/question-review.png)
+
+*图为使用专门构造的练习回答完成的一次实际面试，不含个人面试记录。*
+
+**如何读分数：** 普通练习的雷达图是模型对**本场已确认回答**的估分，不代表候选人的总体岗位胜任力。某一维度无法评价时保留缺项，不补零。独立核验、覆盖门槛和后端权威算分属于另一条[冻结量表试点流程](agent/assessment/)，不把普通练习估分当成正式成绩。
+
+## 工作原理
+
+```mermaid
+flowchart LR
+    UI["面试工作台"] -->|"文字 / 确认后的转写稿"| Session["会话服务"]
+    UI -->|"录音"| ASR["语音识别服务"]
+    ASR -->|"转写稿可编辑"| UI
+    Session --> Worker["后台任务与面试 Agent"]
+    KB["岗位题库与本地知识检索"] -->|"参考思路、考点"| Worker
+    Worker -->|"本场问题与已确认回答"| LLM["DeepSeek"]
+    LLM -->|"追问决策或教学反馈"| Worker
+    Worker --> DB[("SQLite")]
+    DB -->|"经服务端读取"| Review["逐题复盘与历史记录"]
+```
+
+- **前端：** Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus。
+- **后端：** FastAPI、SQLAlchemy、SQLite；后台任务推进会话并生成反馈。
+- **知识与证据：** 从两岗题库构建本地索引，按岗位和题目检索参考材料。候选人原话与参考资料分开使用，不把资料中的经历当作候选人说过的话。默认本地检索不依赖外部 Embedding 服务。
+
+## 本地运行
+
+以下步骤适用于 Windows x64。准备 Python 3.14、Node.js（20.19 及以上的 20.x，或 22.12 及以上版本）和 npm。在项目根目录打开两个 PowerShell 窗口。
+
+**1. 窗口一：安装后端依赖，检查运行材料。**
 
 ```powershell
-Set-Location .\frontend
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r deploy/requirements-win-x64-py314.lock
+.\.venv\Scripts\python.exe tools/start_local.py --check
+```
+
+`--check` 只核验随包提供的题库和量表，不调用模型。准备好自己的 DeepSeek 凭据后，在同一窗口设置：
+
+```powershell
+$env:ZHIMIAN_LLM_PROVIDER = "deepseek"
+$env:ZHIMIAN_LLM_API_BASE = "https://api.deepseek.com/v1"
+$env:ZHIMIAN_LLM_MODEL = "deepseek-flash"
+$env:ZHIMIAN_LLM_API_KEY = [Net.NetworkCredential]::new('', (Read-Host 'DeepSeek API Key' -AsSecureString)).Password
+$env:ZHIMIAN_ASSESSMENT_PROVIDER_ENABLED = "1"
+$env:ZHIMIAN_LLM_MAX_RETRIES = "0"
+$env:ZHIMIAN_REPORT_MAX_ATTEMPTS = "1"
+```
+
+如需语音，请在启动前设置 `ZHIMIAN_ASR_PROVIDER`、`ZHIMIAN_ASR_API_BASE` 和 `ZHIMIAN_ASR_API_KEY`；使用兼容转写服务时还应指定 `ZHIMIAN_ASR_MODEL`。参见[环境变量示例](backend/.env.example)。未配置语音也可以文字作答。真实供应商调用可能计费；不要把密钥写入源码或提交到 Git。
+
+```powershell
+.\.venv\Scripts\python.exe tools/start_local.py --live
+```
+
+**2. 窗口二：安装并启动前端。**
+
+```powershell
+cd frontend
 npm.cmd ci
 npm.cmd run dev
 ```
 
-打开 <http://127.0.0.1:5173/>。开发服务仅监听本机，端口被占用时会退出。以后在 `frontend/` 直接执行 `npm.cmd run dev` 即可。按 `Ctrl+C` 停止服务。
+打开 <http://127.0.0.1:5173/>，选择岗位开始练习。后端健康检查：<http://127.0.0.1:8000/healthz>。这些是本机地址，不是公开演示站。
 
-在 `frontend/` 执行工程检查和生产预览。构建命令会先运行类型检查，默认产物写入 `frontend/dist/`。
+## 项目资料
 
-```powershell
-npm.cmd run typecheck
-npm.cmd run build
-npm.cmd run preview
-```
-
-预览地址以终端输出为准。依赖版本由 [package-lock.json](frontend/package-lock.json) 锁定，脚本定义见 [package.json](frontend/package.json)。
-
-## 体验面试工作台
-
-1. **选择岗位。** 首页的「开始模拟面试」进入岗位选择页。Java 后端开发工程师和 Web 前端开发工程师各有独立的准备页与演示题目，首页岗位快捷入口可直达准备页。
-2. **进入演示。** 在准备页选择「进入演示工作台」。顶部展示「演示模式 · 预设内容」，可查看题目进度、当前岗位、对话和累计时间。真实面试入口尚未开放。
-3. **文字回答。** 输入多行文字并发送，回答会出现在对话区。桌面端按 Enter 发送，Shift + Enter 换行。移动端用发送按钮提交。
-4. **语音回答。** 切换到「语音回答」并授权麦克风。浏览器通过 MediaRecorder 采集真实音频，支持查看时长、停止、试听、取消和重新录制。录音仅供本地试听，不上传。自动语音识别（ASR）尚未接入，请试听后手动填写回答，确认后仅提交文字。无法使用麦克风时可切回文字回答。
-5. **听题与结束。** 可用浏览器 SpeechSynthesis 播报预设题目，需要本机提供可用的中文语音。无法播报时仍可阅读题目。可跳过问题，或在结束确认框中查看进度和未提交的草稿，再决定继续或结束。
-
-演示进度保存在当前标签页的 `sessionStorage` 中。刷新后可恢复进度，回答正文和录音不会恢复。首页的面试记录与能力概览目前为空状态。
-
-### 外观
-
-通过顶栏外观菜单选择「跟随系统」「浅色模式」或「深色模式」。默认跟随系统，仅在该模式下随系统外观变化。浅色使用冷白和银灰，深色使用 Quiet Graphite（静谧石墨）。浏览器允许本地存储时，`localStorage` 会保存主题偏好。
-
-## 技术栈与项目结构
-
-前端使用 Vue 3、TypeScript 和 Vite，采用 Vue Router 管理路由、Pinia 管理状态、Element Plus 提供基础交互组件。两套外观共用组件和 CSS 设计变量。
-
-```text
-.
-├── README.md
-├── docs/                       工程文档与审查材料
-└── frontend/
-    ├── index.html              页面入口
-    ├── package.json            依赖与运行脚本
-    ├── package-lock.json       依赖锁文件
-    ├── tsconfig.json           TypeScript 配置
-    ├── vite.config.ts          开发服务与构建配置
-    └── src/
-        ├── App.vue、main.ts    应用入口
-        ├── api/                请求封装、面试适配器与演示脚本
-        ├── assets/             插图与图标
-        ├── components/         通用组件与面试工作台组件
-        ├── composables/        录音、播报、主题等复用逻辑
-        ├── layouts/            页面布局
-        ├── router/             页面路由
-        ├── stores/             岗位与面试状态
-        ├── styles/             设计变量与基础样式
-        ├── types/              岗位与面试类型
-        ├── utils/              通用工具
-        └── views/              首页、岗位选择、准备页与工作台
-```
-
-前端源码位于 [frontend/src/](frontend/src/)。[演示适配器](frontend/src/api/interview/mock.ts) 使用[预设脚本](frontend/src/api/interview/scripts.ts)。正式岗位题库和本地知识库资料尚未随本次前端交付提供，待团队确认目录后补充链接。
-
-## 开发中的能力与协作
-
-| 方向 | 尚待实现或接入 |
+| 材料 | 具体路径 |
 | --- | --- |
-| 会话与语音 | 后端会话持久化、音频上传、真实 ASR 转写及结果确认 |
-| 面试与检索 | 优先考虑 DeepSeek 作为核心大语言模型（LLM），负责面试对话、回答理解和评估报告生成。具体模型版本、API 接入方式及部署配置由团队共同确认。Agent 基于回答的动态追问、岗位知识库与 RAG 检索仍待开发。 |
-| 评估与反馈 | 技术正确性、知识掌握深度、逻辑严谨性、岗位匹配度、沟通表达能力五维智能评分，以及基于回答证据的结构化报告和改进建议 |
-
-队长负责前端与 Agent 核心逻辑。后端成员负责接口、会话、存储、RAG 和服务集成。题库成员整理岗位题目、参考答案与评分要点。文档与测试成员负责工程过程记录、软件测试、测试用例编写、验收证据整理，以及 PPT 和答辩材料准备。
-
-团队计划采用 `main`、`develop` 和功能分支协作，通过 Pull Request 进行代码评审。下一步先共同确认接口草案，再联调会话、语音识别和真实面试流程，最后按需求矩阵验收评分和报告。服务密钥仅由服务端管理。
-
-## 正式技术文档
-
-| 文档 | 用途 |
-| --- | --- |
-| [docs/BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) | 品牌、双主题、组件与可访问性规范 |
-| [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) | 赛题要求、实现状态和验收证据 |
-| [docs/FRONTEND_DELIVERY_REVIEW.md](docs/FRONTEND_DELIVERY_REVIEW.md) | 第五阶段前端交付审查记录，反映当时的仓库与测试状态 |
-| [docs/API_CONTRACT_DRAFT.md](docs/API_CONTRACT_DRAFT.md) | 前后端共同评审的接口草案，尚未定稿 |
+| **项目源代码** | [前端工作台 `frontend/src/`](frontend/src/) · [后端服务 `backend/app/`](backend/app/) · [面试 Agent 与证据核验 `agent/`](agent/) |
+| **本地知识库资料** | [知识库说明 `knowledge/README.md`](knowledge/README.md) · [双岗位题库 `data/raw/知面_题库.xlsx`](data/raw/知面_题库.xlsx) · [逐题来源索引 `knowledge/SOURCES.tsv`](knowledge/SOURCES.tsv) |
+| **工程开发过程文档及相关材料** | [文档目录 `docs/`](docs/) · [需求追踪](docs/REQUIREMENTS_TRACEABILITY.md) · [Agent 架构](docs/AGENT_ARCHITECTURE.md) · [接口实现矩阵](docs/API_IMPLEMENTATION_MATRIX.md) · [OpenAPI](docs/openapi.json) |

@@ -38,7 +38,7 @@ const evaluation = computed(() => {
           <p v-else>没有可展示的知识来源。</p>
         </div>
       </div>
-      <p v-else class="reason">{{ item.evaluation?.state === 'pending' ? '评价待核验。' : '缺少可核查的依据，不展示评价。' }}</p>
+      <p v-else class="reason">{{ item.evaluation?.state === 'pending' ? '评价待核验。' : '本题暂无独立核验通过的正式评价。' }}</p>
     </template>
   </details>
 </template>

@@ -10,17 +10,16 @@ const route = useRoute()
 const links = [
   { label: '首页', path: '/' },
   { label: '岗位选择', path: '/jobs' },
-  { label: '面试记录', path: '/#history' },
+  { label: '面试记录', path: '/history' },
 ]
-const current = computed(() => route.path === '/' && route.hash === '#history' ? '/#history' : route.path)
+const current = computed(() => route.path)
 const { open } = useDisclosure()
 const guestInfo = ref(false)
 
 watch(() => route.fullPath, async () => {
   open.value = false
   await nextTick()
-  const target = current.value === '/#history' ? '#history' : 'main'
-  document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true })
+  document.querySelector<HTMLElement>('#main')?.focus({ preventScroll: true })
 })
 </script>
 
@@ -51,7 +50,7 @@ watch(() => route.fullPath, async () => {
   </header>
   <main id="main" class="container" tabindex="-1"><slot /></main>
   <BaseDialog v-model="guestInfo" title="访客模式">
-    你可以选择岗位、查看面试准备信息。准备页链接会保留岗位，当前尚未接入访客会话服务。
+    面试记录只对当前浏览器的有效访客会话可见。请使用开始面试时的浏览器和访问地址；换设备、清除网站数据或访客会话失效后，不会读到原来的记录。
   </BaseDialog>
 </template>
 

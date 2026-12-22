@@ -6,6 +6,7 @@ import { useInterviewStore } from '../../stores/interview'
 
 const store = useInterviewStore()
 defineEmits<{ end: [] }>()
+const live = computed(() => store.mode === 'live')
 const now = ref(Date.now())
 const tick = window.setInterval(() => { now.value = Date.now() }, 1000)
 onUnmounted(() => window.clearInterval(tick))
@@ -24,14 +25,14 @@ const elapsed = computed(() => {
     <div class="bar">
       <RouterLink class="brand" to="/" aria-label="知面 首页"><span></span>知面</RouterLink>
       <h1>{{ store.job?.name ?? '面试工作台' }}</h1>
-      <span class="badge">演示模式 · 预设内容</span>
-      <span class="connection"><Monitor aria-hidden="true" />{{ store.snapshot ? '本地运行' : '本地演示' }}</span>
-      <span v-if="elapsed" class="clock" role="timer" title="本地演示累计用时">
-        <Timer aria-hidden="true" /><span class="sr-only">本地累计用时</span>{{ elapsed }}
+      <span class="badge">{{ live ? '正式面试 · 真实服务' : '演示模式 · 预设内容' }}</span>
+      <span class="connection"><Monitor aria-hidden="true" />{{ live ? (store.snapshot ? '本地后端' : '连接后端') : '本地演示' }}</span>
+      <span v-if="elapsed" class="clock" role="timer" :title="live ? '本地累计用时' : '本地演示累计用时'">
+        <Timer aria-hidden="true" /><span class="sr-only">{{ live ? '累计用时' : '本地累计用时' }}</span>{{ elapsed }}
       </span>
       <AppearanceMenu />
       <button v-if="store.snapshot && !store.snapshot.endedAt" type="button" class="btn"
-        aria-haspopup="dialog" :disabled="store.busy || !!store.pendingSync" @click="$emit('end')">结束面试</button>
+        aria-haspopup="dialog" :disabled="store.busy || !!store.pendingSync || store.submissionState !== 'idle'" @click="$emit('end')">结束面试</button>
       <span v-else-if="store.snapshot">已结束</span>
     </div>
   </header>

@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
 import { CopyDocument } from '@element-plus/icons-vue'
+import { useInterviewStore } from '../../stores/interview'
 import type { InterviewMessage } from '../../types/interview'
 
 const props = defineProps<{ message: InterviewMessage; current?: boolean }>()
+const store = useInterviewStore()
+const modality = computed(() => props.message.modality ?? props.message.answer?.modality)
+const isVoice = computed(() => modality.value === 'voice')
+const voiceLabel = computed(() => {
+  const answer = props.message.answer
+  if (answer?.modality === 'voice') return answer.transcription.status === 'ready' ? '转写已确认' : '手动填写'
+  return '语音回答'
+})
 const time = computed(() => new Date(props.message.at))
 const feedback = ref('')
 let timer: number
@@ -44,12 +53,12 @@ const blocks = computed(() => {
   <article v-else :class="[message.role, { current }]" :data-question="message.question" :data-follow="message.followUp">
     <div class="meta">
       <span v-if="message.role === 'interviewer'" class="avatar" aria-hidden="true"></span>
-      <strong>{{ message.role === 'interviewer' ? '演示面试官' : '已提交 · 我' }}</strong>
-      <span v-if="message.answer?.modality === 'voice'">
-        录音 · {{ message.answer.transcription.status === 'ready' ? '转写已确认' : '手动填写' }}
+      <strong>{{ message.role === 'interviewer' ? (store.mode === 'live' ? '面试官' : '演示面试官') : '已提交 · 我' }}</strong>
+      <span v-if="isVoice">
+        录音 · {{ voiceLabel }}
       </span>
       <span v-if="message.question !== undefined" class="label">
-        主问题 {{ message.question + 1 }}{{ message.followUp ? ' · 预设追问' : '' }}
+        主问题 {{ message.question + 1 }}{{ message.followUp ? (store.mode === 'live' ? ' · 追问' : ' · 预设追问') : '' }}
       </span>
       <span v-if="current" class="active-label">当前问题</span>
       <time :datetime="time.toISOString()" :title="time.toLocaleString()">

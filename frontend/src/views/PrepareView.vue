@@ -1,30 +1,55 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { createDemoAdapter } from '../api/interview/mock'
+import { createLiveAdapter } from '../api/interview/live'
+import { createPractice, PRACTICE_QUESTION_TYPES, type PracticeQuestionType } from '../api/assessment'
+import { newIdempotencyKey } from '../api/client'
+import { ApiError } from '../utils/apiError'
 import { storeToRefs } from 'pinia'
 import { Right, Switch } from '@element-plus/icons-vue'
 import { useJobStore } from '../stores/jobs'
 import JobIcon from '../components/JobIcon.vue'
-import BaseDialog from '../components/BaseDialog.vue'
 
 const { selectedJob: job } = storeToRefs(useJobStore())
-const showNotice = ref(false)
 const router = useRouter()
-const entering = ref(false)
-const error = ref(false)
+const enteringLive = ref(false)
+const liveError = ref('')
+const allowProvider = ref(false)
+const questionTypes = ref<PracticeQuestionType[]>([])
+const questionLabels: Record<PracticeQuestionType, string> = {
+  technical: '技术知识', project: '项目深挖', scenario: '场景分析', behavior: '行为沟通',
+}
+const pendingPractice = ref<{ key: string; role: string; types: PracticeQuestionType[] }>()
 
-async function enterDemo() {
-  if (!job.value || entering.value) return
-  entering.value = true
-  error.value = false
+function liveErrorMessage(reason: unknown) {
+  if (reason instanceof ApiError) {
+    const details = [reason.code, reason.requestId].filter(Boolean).join(' / ')
+    return `${reason.message}${details ? `（${details}）` : ''}`
+  }
+  return reason instanceof Error ? reason.message : '无法连接后端服务，请确认后端已启动后重试。'
+}
+
+async function enterLive() {
+  if (!job.value || !allowProvider.value || enteringLive.value) return
+  enteringLive.value = true
+  liveError.value = ''
   try {
-    const sessionId = await createDemoAdapter().createSession(job.value.id)
-    await router.push({ name: 'interview', params: { sessionId } })
-  } catch {
-    error.value = true
+    await createLiveAdapter().initialize?.()
+    if (!pendingPractice.value || pendingPractice.value.role !== job.value.id) {
+      const types = PRACTICE_QUESTION_TYPES.filter(type => !questionTypes.value.length || questionTypes.value.includes(type))
+      pendingPractice.value = { key: newIdempotencyKey(), role: job.value.id, types }
+    }
+    const { key, role, types } = pendingPractice.value
+    const { id: sessionId } = await createPractice(role, types, key)
+    pendingPractice.value = undefined
+    await router.push({ name: 'interview', params: { sessionId }, query: { assessment: 'practice' } })
+  } catch (reason) {
+    if (reason instanceof ApiError && ((reason.status >= 400 && reason.status < 500) || reason.code === 'INTERVIEW_MODEL_NOT_READY')) {
+      pendingPractice.value = undefined
+    }
+    liveError.value = liveErrorMessage(reason)
   } finally {
-    entering.value = false
+    enteringLive.value = false
   }
 }
 </script>
@@ -53,33 +78,39 @@ async function enterDemo() {
         <p>选一个你参与过的项目，准备讲清你解决的问题、选择方案的理由和验证效果的方法。</p>
         <p>建议复习 {{ job.focus.join('、') }}。</p>
       </section>
+      <fieldset class="question-types" :disabled="enteringLive || !!pendingPractice" aria-describedby="question-types-help">
+        <legend>选择题型</legend>
+        <p id="question-types-help">可选择一种或多种。不选则混合练习，从所选岗位题库抽取 5 道主问题。</p>
+        <div class="type-options">
+          <label v-for="type in PRACTICE_QUESTION_TYPES" :key="type">
+            <input v-model="questionTypes" type="checkbox" :value="type" :data-testid="'practice-type-' + type">
+            {{ questionLabels[type] }}
+          </label>
+        </div>
+      </fieldset>
       <section>
         <h3>预计面试流程</h3>
         <ol>
           <li>回答岗位问题</li>
-          <li>查看预设追问</li>
-          <li>结束并回顾问答进度</li>
+          <li>根据回答与模型互动</li>
+          <li>结束并查看本场复盘</li>
         </ol>
       </section>
     </div>
 
     <footer>
       <div>
-        <p>演示使用固定问题和追问，不调用 AI，不生成评分。</p>
-        <p>刷新或离开后只保留演示进度，不保留回答正文。</p>
-        <p v-if="error" role="alert">无法进入演示，请检查浏览器是否允许会话存储后重试。</p>
+        <p>每岗五题，支持文字作答；配置语音服务后也可使用录音转写。</p>
+        <label><input v-model="allowProvider" type="checkbox" :disabled="enteringLive || !!pendingPractice" data-testid="practice-consent"> 同意将我提交并确认的回答及必要岗位资料发送给大模型，用于面试追问、逐题解析和五维练习估分。分段复盘按作答与五维估分分别调用模型，本场最多 7 次复盘请求，可能产生费用；模型根据本场已确认的回答估计五维，不是正式成绩。只有你主动确认才补试一次；补估只请求缺失维度，不重算已有分项。</label>
+        <p v-if="liveError" role="alert">无法开始面试：{{ liveError }}</p>
+        <p v-if="pendingPractice && liveError">如果开始请求的结果尚未确认，再点一次会重用原请求，不会另开一场。</p>
       </div>
-      <button class="text-link" type="button" aria-label="查看正式面试开放说明" aria-describedby="pending"
-        aria-haspopup="dialog" @click="showNotice = true">
-        正式面试<span id="pending" class="pending">暂未接入</span>
-      </button>
-      <button class="btn primary" type="button" :disabled="entering" @click="enterDemo">
-        进入演示工作台 <Right aria-hidden="true" />
-      </button>
+      <div class="actions">
+        <button class="btn primary" type="button" data-testid="practice-start" :disabled="enteringLive || !allowProvider" @click="enterLive">
+          {{ enteringLive ? '正在连接…' : '开始面试' }} <Right aria-hidden="true" />
+        </button>
+      </div>
     </footer>
-    <BaseDialog v-model="showNotice" title="AI 面试尚未接入">
-      「{{ job.name }}」暂未开放 AI 面试，不会生成记录或评分。
-    </BaseDialog>
   </section>
   <section v-else class="invalid">
     <h1>未找到该岗位</h1>
@@ -97,9 +128,15 @@ header h1 { font-size: clamp(28px, 3vw, 36px); }
 .panel { padding: var(--s6) 40px; margin-block: var(--s5); }
 .position { padding-bottom: var(--s5); border-bottom: 1px solid var(--border); }
 .position p, footer p { font-size: var(--small); }
-.pending { font-size: 12px; background: var(--hover); border-radius: var(--pill); padding: 2px 8px; }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--s3); flex-wrap: wrap; }
 .position p { margin-top: var(--s1); }
 .panel section { margin-top: var(--s5); }
+.question-types { margin: var(--s5) 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.question-types legend { margin-bottom: 8px; font-size: 17px; font-weight: 700; }
+.question-types p { margin-bottom: 8px; font-size: var(--small); }
+.type-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.type-options label { padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--r-control); }
+.type-options input { accent-color: var(--accent); }
 h3 { margin-bottom: var(--s3); font-size: 17px; }
 .panel section p, li { font-size: 15px; }
 .panel section p + p { margin-top: var(--s2); }

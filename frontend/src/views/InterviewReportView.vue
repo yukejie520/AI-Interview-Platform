@@ -8,13 +8,13 @@ import PracticeNext from '../components/report/PracticeNext.vue'
 import { publicAnswers, reportForDisplay, supported } from '../components/report/presentation'
 import type { PublicSource, ReportPresentation } from '../components/report/presentation'
 
-const props = defineProps<{ report: ReportPresentation }>()
+const props = defineProps<{ report: ReportPresentation; hideDimensionSummary?: boolean; practiceHistory?: boolean }>()
 const content = ref<HTMLElement>()
 const showSource = ref(false)
 const source = ref<PublicSource>()
 const visibleReport = computed(() => reportForDisplay(props.report))
 const answers = computed(() => publicAnswers(visibleReport.value.reviews))
-const displayReview = computed(() => props.report.state !== 'pending' && props.report.state !== 'failed')
+const displayReview = computed(() => props.practiceHistory || (props.report.state !== 'pending' && props.report.state !== 'failed'))
 const insights = computed(() => visibleReport.value.insights.filter(i => supported(i, answers.value)))
 const practice = computed(() => {
   const item = visibleReport.value.practice
@@ -40,22 +40,22 @@ function openSource(next: PublicSource) {
 
 <template>
   <main ref="content" class="report">
-    <header class="report-header">
+    <header v-if="!practiceHistory" class="report-header">
       <p class="report-kicker">ZHIMIAN · EVIDENCE REVIEW</p>
       <h1>先看依据，再看分数。</h1>
       <p>{{ report.role }} · {{ report.occurred }} · {{ report.coverage }}</p>
     </header>
-    <ReportStatusPanel :state="report.state" />
-    <div v-if="displayReview" class="report-columns">
+    <ReportStatusPanel v-if="!practiceHistory" :state="report.state" />
+    <div v-if="displayReview" :class="practiceHistory ? 'practice-history' : 'report-columns'">
       <div class="stack">
-        <DimensionSummary :report="visibleReport" :answers="answers" @locate="locate" />
+        <DimensionSummary v-if="!hideDimensionSummary" :report="visibleReport" :answers="answers" @locate="locate" />
         <section class="panel report-section">
-          <h2>逐题复盘</h2>
+          <h2>{{ practiceHistory ? '本场问答记录' : '逐题复盘' }}</h2>
           <p v-if="!visibleReport.reviews.length">没有可复盘的确认回答。</p>
           <QuestionReview v-for="item in visibleReport.reviews" :key="item.ref" :item="item" :answers="answers" @locate="locate" @source="openSource" />
         </section>
       </div>
-      <aside class="stack">
+      <aside v-if="!practiceHistory" class="stack">
         <PracticeNext v-if="practice" :practice="practice" />
         <section v-if="insights.length" class="panel report-section" data-insights>
           <h2>亮点与不足</h2>
@@ -65,7 +65,7 @@ function openSource(next: PublicSource) {
           </div>
         </section>
         <section v-if="!practice && !insights.length" class="panel report-section">
-          <h2>暂不显示练习评价</h2><p>没有足够证据支持可展示的亮点、不足或建议。</p>
+          <h2>暂不显示正式评价</h2><p>正式报告尚无足够依据展示这部分结论。</p>
         </section>
       </aside>
     </div>

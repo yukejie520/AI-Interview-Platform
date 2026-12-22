@@ -41,3 +41,8 @@ recordings/
 # 官方赛题原件与 Word 临时锁文件
 /2026 软服实验室新生实训赛题.docx
 ~$*.docx
+# Backend runtime data
+backend/data/*.db
+backend/data/*.db-*
+backend/data/audio/
+backend/data/acceptance/*.sqlite3

@@ -50,10 +50,10 @@ const dimensions = ['技术正确性', '知识掌握深度', '逻辑严谨性', 
       </header>
       <PointerFrame>
         <div class="panel visual practice-card">
-          <p class="sample">当前演示可用</p>
+          <p class="sample">作答示例</p>
           <h3>先把你的解决思路说完整。</h3>
           <blockquote>我会给每次请求编号，只渲染最新一次的结果。</blockquote>
-          <p>文字可以提交；录音仅供本地试听。当前追问按固定脚本，不读取回答生成新问题。</p>
+          <p>正式面试支持文字作答；开通语音后，录音可转写并在确认前编辑。</p>
         </div>
       </PointerFrame>
     </section>
@@ -68,7 +68,7 @@ const dimensions = ['技术正确性', '知识掌握深度', '逻辑严谨性', 
         <div class="panel visual">
           <p class="sample">动态追问 · 设计示意</p>
           <blockquote>你提到「<mark>给每次请求编号</mark>」。如果用户清空输入框，旧编号怎样失效？</blockquote>
-          <p>这是展示用例，不是当前演示中的模型输出。</p>
+          <p>这是一段追问示例。实际追问以你提交的回答和模型核验结果为准。</p>
         </div>
       </PointerFrame>
     </section>
@@ -118,7 +118,7 @@ const dimensions = ['技术正确性', '知识掌握深度', '逻辑严谨性', 
           <span class="quiet-text">{{ job.name }}</span> <Right aria-hidden="true" />
         </RouterLink></div></div>
       </div>
-      <p id="history" tabindex="-1">面试记录：当前演示不生成评估报告，也不保存回答正文。</p>
+      <p>面试结束后，可从 <RouterLink class="text-link" :to="{ name: 'interview-history' }">面试记录</RouterLink> 查看本场复盘。</p>
       <p>知面 · ZHIMIAN ｜ 智能模拟面试与能力提升平台</p>
     </footer>
   </div>
@@ -157,7 +157,6 @@ blockquote mark { background: var(--brand-soft); color: var(--accent); }
 .closing { margin-top: var(--s7); text-align:center; padding: clamp(18px,5vw,50px); }
 .closing .actions { justify-content:center; margin-bottom: 22px; }
 .closing > p:not(.eyebrow) { font-size: 13px; }
-#history { scroll-margin-top: 96px; }
 .roles { display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; justify-content:center; }
 .roles h2 { font-size:15px; margin:0; }
 .role-links { display:inline-flex; flex-wrap:wrap; gap:16px; }

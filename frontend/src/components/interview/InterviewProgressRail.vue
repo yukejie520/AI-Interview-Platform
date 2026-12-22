@@ -26,8 +26,8 @@ const labels = { answered: '已回答', skipped: '已跳过', current: '进行�
           <span v-if="step.outcome" class="state">{{ labels[step.outcome] }}</span>
           <span v-else-if="i === session.current && !session.endedAt" class="state">当前</span>
         </button>
-        <button v-if="step.followUp" type="button" class="follow" @click="$emit('locate', i, true)">
-          追问 · {{ step.followUp === 'current' && session.endedAt ? '未回答' : labels[step.followUp] }}
+        <button v-if="step.followUp || step.followUpDone" type="button" class="follow" @click="$emit('locate', i, true)">
+          追问 · {{ step.followUp ? (step.followUp === 'current' && session.endedAt ? '未回答' : labels[step.followUp]) : '已完成' }}
         </button>
       </li>
     </ol>
